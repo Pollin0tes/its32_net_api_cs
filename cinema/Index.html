@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CinemaStar — Il tuo cinema nello spazio</title>
+  <meta name="description" content="CinemaStar - Programmazione, biglietti e atmosfera spaziale con sfondo stellato animato." />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#030318;
+      --glass: rgba(255,255,255,0.03);
+      --glass-2: rgba(255,255,255,0.05);
+      --accent-1: #7dd3fc;
+      --accent-2: #a78bfa;
+      --muted: #9fb4ce;
+      --card-radius: 16px;
+      --transition: 240ms cubic-bezier(.2,.9,.2,1);
+      --toast-bg: rgba(10,14,25,0.9);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:'Montserrat',system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+      color:#e6f0ff;
+      background: radial-gradient(ellipse at 20% 10%, rgba(120,110,255,0.04) 0%, transparent 10%),
+                  radial-gradient(ellipse at 90% 80%, rgba(125,211,252,0.03) 0%, transparent 12%),
+                  var(--bg);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      overflow:hidden;
+    }
+    canvas#stars{position:fixed; inset:0; width:100%; height:100%; z-index:-1; display:block; background: transparent;}
+    header{display:flex;align-items:center;justify-content:space-between;padding:22px 28px;gap:16px;position:relative;z-index:10;}
+    .brand{display:flex;align-items:center;gap:14px}
+    .logo{
+      width:64px;height:64px;border-radius:14px;display:grid;place-items:center;
+      background: linear-gradient(135deg,var(--accent-2),var(--accent-1));
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6), inset 0 -6px 18px rgba(255,255,255,0.03);
+      font-weight:800;font-size:26px;color:#021428;
+    }
+    h1{margin:0;font-size:22px;letter-spacing:0.6px}
+    .subtitle{font-size:12px;color:var(--muted);margin-top:2px}
+    nav{display:flex;gap:10px;align-items:center}
+    .btn{border:0;padding:10px 14px;border-radius:10px;background:var(--glass);color:inherit;cursor:pointer;transition:var(--transition)}
+    .btn:hover{transform:translateY(-3px);box-shadow:0 6px 18px rgba(0,0,0,0.5)}
+    .btn-primary{background:linear-gradient(90deg,var(--accent-1),var(--accent-2));color:#021428;font-weight:700}
+    main.container{display:grid;grid-template-columns: 380px 1fr;gap:22px;padding:18px;max-width:1200px;margin:12px auto;z-index:5;position:relative}
+    .sidebar{backdrop-filter: blur(8px);background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid var(--glass-2);padding:18px;border-radius:var(--card-radius);height:calc(100vh - 140px);overflow:auto}
+    .search{display:flex;gap:8px;margin-bottom:12px}
+    .search input{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    .movie-list{display:flex;flex-direction:column;gap:10px}
+    .movie{display:flex;gap:12px;align-items:center;padding:8px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);cursor:pointer;transition:transform 220ms}
+    .movie:hover{transform:translateY(-6px)}
+    .movie .poster{width:56px;height:80px;border-radius:8px;overflow:hidden;flex:0 0 56px;position:relative}
+    .movie .poster img{width:100%;height:100%;object-fit:cover;display:block;transform-origin:center;transition:transform 280ms}
+    .movie:hover .poster img{transform:scale(1.08)}
+    .movie .poster .initials{width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(180deg,#08121a,#0b1228);color:#fff;font-weight:700}
+    .movie .meta{flex:1}
+    .movie h4{margin:0;font-size:14px}
+    .movie p{margin:4px 0 0;font-size:12px;color:var(--muted)}
+    .content{display:grid;gap:18px}
+    .card{padding:18px;border-radius:16px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.03)}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;text-align:left;border-bottom:1px dashed rgba(255,255,255,0.03);font-size:14px}
+    th{font-size:13px;color:var(--muted)}
+    .small{font-size:12px;color:var(--muted)}
+    .modal {position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:linear-gradient(rgba(0,0,0,0.45),rgba(0,0,0,0.65));z-index:60;padding:20px}
+    .modal.open{display:flex}
+    .modal-content{width:980px;max-width:100%;background:linear-gradient(180deg, rgba(10,14,25,0.98), rgba(6,8,14,0.99));padding:18px;border-radius:14px;border:1px solid rgba(255,255,255,0.04);box-shadow:0 10px 40px rgba(0,0,0,0.6)}
+    .grid-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    input,textarea,select{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    textarea{resize:vertical;min-height:90px}
+    .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+    footer{position:fixed;left:0;right:0;bottom:12px;display:flex;justify-content:center;z-index:8}
+    .credit{background:transparent;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.03);color:var(--muted)}
+    .details-poster{width:220px;height:300px;border-radius:10px;overflow:hidden;flex:0 0 220px}
+    .details-row{display:flex;gap:16px;align-items:flex-start}
+    .kpi{display:flex;gap:12px;align-items:center}
+    .kpi .num{font-weight:800;font-size:20px}
+    .toast{position:fixed;right:20px;bottom:20px;background:var(--toast-bg);padding:12px 16px;border-radius:12px;color:#e6f0ff;box-shadow:0 6px 24px rgba(0,0,0,0.6);z-index:80;opacity:0;transform:translateY(12px);transition:all 260ms}
+    .toast.show{opacity:1;transform:translateY(0)}
+    .search-empty{padding:14px;border-radius:8px;background:rgba(255,255,255,0.02);color:var(--muted);text-align:center}
+    @media (max-width:920px){ main.container{grid-template-columns:1fr; padding:12px} .sidebar{height:auto} .details-row{flex-direction:column} .details-poster{width:100%;height:320px} }
+  </style>
+</head>
+<body>
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <header>
+    <div class="brand">
+      <div class="logo">⭐</div>
+      <div>
+        <h1>Cinema<span style="color:#7dd3fc">★</span>Star</h1>
+        <div class="subtitle">Programmazione galattica &amp; atmosfere spaziali</div>
+      </div>
+    </div>
+    <nav>
+      <button class="btn" id="btn-add">+ Nuova Proiezione</button>
+    </nav>
+  </header>
+  <main class="container">
+    <aside class="sidebar">
+      <div class="search">
+        <input id="search" placeholder="Cerca film, genere..." />
+        <button class="btn" id="btn-clear">✖</button>
+      </div>
+      <div class="card" style="margin-bottom:12px">
+        <h3 style="margin:0 0 8px 0">Prossime proiezioni</h3>
+        <div id="movieList" class="movie-list"></div>
+        <div id="noMovies" class="search-empty" style="display:none">Nessuna proiezione trovata</div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 8px 0">Statistiche</h3>
+        <div class="small">Proiezioni totali: <strong id="totalShows">0</strong></div>
+        <div class="small" style="margin-top:6px">Biglietti venduti: <strong id="totalTickets">0</strong></div>
+      </div>
+    </aside>
+    <section class="content">
+      <div class="card">
+        <h2 style="margin:0 0 8px 0">🎬 Proiezioni Disponibili</h2>
+        <div style="overflow:auto;max-height:420px">
+          <table id="showsTable">
+            <thead>
+              <tr><th>Titolo</th><th>Orario</th><th>Sala</th><th>Genere</th><th>Azioni</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2 style="margin:0 0 8px 0">🎟 Biglietti</h2>
+        <div style="overflow:auto;max-height:260px">
+          <table id="ticketsTable">
+            <thead><tr><th>Codice</th><th>Film</th><th>Posto</th><th>Prezzo</th><th>Azioni</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modals -->
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-content" aria-live="polite">
+      <div id="modalInner"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <footer>
+    <div class="credit">© CinemaStar — creato con amore nello spazio</div>
+  </footer>
+
+  <script>
+  /* -------------------------- Starfield -------------------------- */
+  (function(){
+    const canvas = document.getElementById('stars');
+    const ctx = canvas.getContext('2d');
+    let w = canvas.width = innerWidth;
+    let h = canvas.height = innerHeight;
+    let stars = [];
+    let shooting = [];
+    let mouse = {x: w/2, y: h/2};
+    function onResize(){ w = canvas.width = innerWidth; h = canvas.height = innerHeight; initStars(); }
+    addEventListener('resize', onResize);
+    addEventListener('mousemove', e=>{ mouse.x=e.clientX; mouse.y=e.clientY });
+    function initStars(){ const density = Math.max(120, Math.floor((w*h)/8000)); stars = new Array(density).fill().map(()=>createStar()); }
+    function createStar(){
+      const z = Math.random()*0.9 + 0.1;
+      return { x: Math.random()*w, y: Math.random()*h, r: (Math.random()*1.6 + 0.2) * (1 + (1-z)), z, baseAlpha: 0.2 + Math.random()*0.8, tw: Math.random()*Math.PI*2, speed: 0.15 + (1 - z) * 0.9 };
+    }
+    function drawStar(s, t){
+      const px = s.x + (mouse.x - w/2) * (1 - s.z) * 0.02;
+      const py = s.y + (mouse.y - h/2) * (1 - s.z) * 0.02;
+      const alpha = Math.max(0, Math.min(1, s.baseAlpha * (0.7 + 0.3*Math.sin(t*2 + s.tw))));
+      ctx.beginPath(); ctx.globalAlpha = alpha; ctx.fillStyle = 'white'; ctx.arc(px, py, s.r, 0, Math.PI*2); ctx.fill();
+    }
+    function update(t){
+      ctx.clearRect(0,0,w,h);
+      const g = ctx.createLinearGradient(0,0,w,h);
+      g.addColorStop(0, 'rgba(10,8,30,0.02)'); g.addColorStop(1, 'rgba(2,6,20,0.06)');
+      ctx.fillStyle = g; ctx.fillRect(0,0,w,h);
+      for(let i=0;i<stars.length;i++){ const s = stars[i]; drawStar(s,t); s.y += s.speed; if(s.y > h + 10){ s.y = -10; s.x = Math.random()*w; } }
+      if(Math.random() < 0.004) createShooting();
+      for(let i=shooting.length-1;i>=0;i--){ const sh = shooting[i]; ctx.save(); ctx.globalAlpha = Math.max(0, sh.life/ sh.maxLife); ctx.beginPath(); ctx.moveTo(sh.x, sh.y); ctx.lineTo(sh.x + sh.vx*sh.len, sh.y + sh.vy*sh.len); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke(); ctx.restore(); sh.x += sh.vx; sh.y += sh.vy; sh.life--; if(sh.life<=0) shooting.splice(i,1); }
+      requestAnimationFrame(()=>update(performance.now()/1000));
+    }
+    function createShooting(){ const angle = (-Math.PI/3) + (Math.random()*0.5 - 0.25); shooting.push({ x: Math.random()*w*0.8 + w*0.1, y: Math.random()*h*0.3 + 0, vx: Math.cos(angle)*6 + Math.random()*2, vy: Math.sin(angle)*6 + Math.random()*1, len: 80 + Math.random()*120, life: 50 + Math.floor(Math.random()*40), maxLife: 80 }); }
+    initStars(); update(0);
+  })();
+
+  /* -------------------------- App -------------------------- */
+  (function(){
+    const STORAGE_SHOWS = 'cinemastar_shows_v2';
+    const STORAGE_TICKETS = 'cinemastar_tickets_v2';
+    const els = {
+      movieList: document.getElementById('movieList'),
+      showsTableBody: document.querySelector('#showsTable tbody'),
+      ticketsTableBody: document.querySelector('#ticketsTable tbody'),
+      totalShows: document.getElementById('totalShows'),
+      totalTickets: document.getElementById('totalTickets'),
+      modal: document.getElementById('modal'),
+      modalInner: document.getElementById('modalInner'),
+      toast: document.getElementById('toast'),
+      search: document.getElementById('search'),
+      btnClear: document.getElementById('btn-clear'),
+      btnAdd: document.getElementById('btn-add'),
+      noMovies: document.getElementById('noMovies')
+    };
+    let shows = [];
+    let tickets = [];
+    function id(){ return Math.random().toString(36).slice(2,9) }
+    // reliable poster URLs (Wikimedia / stable images) or fallback to temporaries
+    const TRUSTED_POSTERS = {
+      'Interstellar':'https://upload.wikimedia.org/wikipedia/en/b/bc/Interstellar_film_poster.jpg',
+      'Gravity':'https://upload.wikimedia.org/wikipedia/en/f/f3/Gravity_Poster.jpg',
+      '2001: Odissea nello Spazio':'https://upload.wikimedia.org/wikipedia/en/4/41/2001_A_Space_Odyssey_poster.jpg',
+      'Star Wars: Una Nuova Speranza':'https://upload.wikimedia.org/wikipedia/en/8/87/StarWarsMoviePoster1977.jpg',
+      'Avatar':'https://upload.wikimedia.org/wikipedia/en/b/b0/Avatar-Teaser-Poster.jpg',
+      'The Martian':'https://upload.wikimedia.org/wikipedia/en/c/cd/The_Martian_film_poster.jpg'
+    };
+    function seed(){
+      if(!localStorage.getItem(STORAGE_SHOWS)){
+        const now = new Date();
+        const sample = [
+          {id: id(), title:'Interstellar', duration:169, genre:'Fantascienza', hall:'A', language:'ITA', description:'Un viaggio tra wormhole e galassie lontane.', time: new Date(now.getTime()+3600*1000*6).toISOString(), price:7.5, poster:TRUSTED_POSTERS['Interstellar']},
+          {id: id(), title:'Gravity', duration:91, genre:'Thriller', hall:'B', language:'ITA', description:'Sopravvivere nello spazio infinito.', time: new Date(now.getTime()+3600*1000*24).toISOString(), price:6.0, poster:TRUSTED_POSTERS['Gravity']},
+          {id: id(), title:'2001: Odissea nello Spazio', duration:149, genre:'Classico', hall:'C', language:'ENG', description:'Il capolavoro visionario di Kubrick.', time: new Date(now.getTime()+3600*1000*48).toISOString(), price:8.0, poster:TRUSTED_POSTERS['2001: Odissea nello Spazio']},
+          {id: id(), title:'Star Wars: Una Nuova Speranza', duration:121, genre:'Avventura', hall:'D', language:'ITA', description:'L’inizio della saga stellare.', time: new Date(now.getTime()+3600*1000*72).toISOString(), price:7.0, poster:TRUSTED_POSTERS['Star Wars: Una Nuova Speranza']},
+          {id: id(), title:'Avatar', duration:162, genre:'Fantascienza', hall:'E', language:'ITA', description:'Viaggio su Pandora.', time: new Date(now.getTime()+3600*1000*96).toISOString(), price:9.0, poster:TRUSTED_POSTERS['Avatar']},
+          {id: id(), title:'The Martian', duration:144, genre:'Avventura', hall:'F', language:'ENG', description:'Sopravvivenza su Marte.', time: new Date(now.getTime()+3600*1000*120).toISOString(), price:7.5, poster:TRUSTED_POSTERS['The Martian']}
+        ];
+        localStorage.setItem(STORAGE_SHOWS, JSON.stringify(sample));
+      }
+      if(!localStorage.getItem(STORAGE_TICKETS)) localStorage.setItem(STORAGE_TICKETS, JSON.stringify([]));
+    }
+    function load(){
+      try{
+        shows = JSON.parse(localStorage.getItem(STORAGE_SHOWS) || '[]');
+        tickets = JSON.parse(localStorage.getItem(STORAGE_TICKETS) || '[]');
+      }catch(e){ shows=[]; tickets=[] }
+      renderAll();
+    }
+    function saveAll(){ localStorage.setItem(STORAGE_SHOWS, JSON.stringify(shows)); localStorage.setItem(STORAGE_TICKETS, JSON.stringify(tickets)); }
+    function formatDate(iso){ const d = new Date(iso); return d.toLocaleString(); }
+    function animateNumber(el, to){
+      const from = Number(el.textContent) || 0;
+      const diff = to - from;
+      const duration = 600;
+      let start;
+      requestAnimationFrame(function step(ts){
+        if(!start) start=ts;
+        const t = Math.min(1,(ts-start)/duration);
+        el.textContent = Math.floor(from + diff * t);
+        if(t<1) requestAnimationFrame(step);
+      });
+    }
+    function showToast(msg){
+      els.toast.textContent = msg;
+      els.toast.classList.add('show');
+      setTimeout(()=>els.toast.classList.remove('show'), 2400);
+    }
+    function renderAll(filter){
+      // shows table
+      const q = (filter||'').toLowerCase();
+      els.showsTableBody.innerHTML = '';
+      const filtered = shows.filter(s => !q || s.title.toLowerCase().includes(q) || (s.genre||'').toLowerCase().includes(q));
+      filtered.forEach(s=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><strong>${escapeHtml(s.title)}</strong><div class="small">${s.duration} min · ${escapeHtml(s.language)}</div></td>
+                        <td>${formatDate(s.time)}</td>
+                        <td>${escapeHtml(s.hall)}</td>
+                        <td>${escapeHtml(s.genre)}</td>
+                        <td>
+                          <button class="btn btn-primary" data-act="buy" data-id="${s.id}">Compra</button>
+                          <button class="btn" data-act="edit" data-id="${s.id}">Modifica</button>
+                          <button class="btn" data-act="del" data-id="${s.id}">Elimina</button>
+                        </td>`;
+        els.showsTableBody.appendChild(tr);
+      });
+
+      // tickets table
+      els.ticketsTableBody.innerHTML = '';
+      tickets.forEach(t=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${t.code}</td><td>${escapeHtml(t.title)}</td><td>${escapeHtml(t.seat||'-')}</td><td>€ ${Number(t.price).toFixed(2)}</td><td><button class="btn" data-act="refund" data-id="${t.code}">Rimborso</button></td>`;
+        els.ticketsTableBody.appendChild(tr);
+      });
+
+      // sidebar list
+      els.movieList.innerHTML = '';
+      const sorted = shows.slice().sort((a,b)=>new Date(a.time)-new Date(b.time));
+      if(!sorted.length){ els.noMovies.style.display='block'; } else els.noMovies.style.display='none';
+      sorted.forEach(s=>{
+        const el = document.createElement('div'); el.className='movie';
+        const posterHtml = s.poster ? `<img src="${s.poster}" alt="${escapeHtml(s.title)}" onerror="this.onerror=null;this.style.display='none';this.closest('.poster').querySelector('.initials').style.display='grid'">` : '';
+        el.innerHTML = `<div class="poster">${posterHtml}<div class="initials" style="display:${s.poster?'none':'grid'}">${escapeHtml(getInitials(s.title))}</div></div>
+                        <div class="meta"><h4>${escapeHtml(s.title)}</h4><p class="small">${formatDate(s.time)} · ${escapeHtml(s.hall)}</p></div>`;
+        el.addEventListener('click', ()=>openDetails(s.id));
+        els.movieList.appendChild(el);
+      });
+
+      animateNumber(els.totalShows, shows.length);
+      animateNumber(els.totalTickets, tickets.length);
+    }
+    function escapeHtml(str){ return (str||'').toString().replace(/[&<>"]/g, s=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[s]||s)); }
+    function getInitials(title){
+      if(!title) return '';
+      const parts = title.split(' ').filter(Boolean);
+      if(parts.length===1) return parts[0].slice(0,2).toUpperCase();
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+
+    // Modal helpers
+    function openModal(html){
+      els.modalInner.innerHTML = html;
+      els.modal.classList.add('open');
+      els.modal.setAttribute('aria-hidden','false');
+      // attach close to any .btn-close inside modal
+      const closeBtns = els.modal.querySelectorAll('.btn-close');
+      closeBtns.forEach(b=>b.addEventListener('click', closeModal));
+      // focus first input
+      const first = els.modal.querySelector('input,button,textarea,select');
+      if(first) first.focus();
+    }
+    function closeModal(){ els.modal.classList.remove('open'); els.modal.setAttribute('aria-hidden','true'); els.modalInner.innerHTML=''; }
+
+    // Details modal
+    function openDetails(id){
+      const s = shows.find(x=>x.id===id); if(!s) return;
+      const html = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h3 style="margin:0">${escapeHtml(s.title)}</h3><button class="btn btn-close">Chiudi</button></div>
+        <div class="details-row">
+          <div class="details-poster">${s.poster?`<img src="${s.poster}" alt="${escapeHtml(s.title)}" style="width:100%;height:100%;object-fit:cover;border-radius:8px" onerror="this.style.display='none'">`:`<div style="width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(180deg,#08121a,#0b1228);color:#fff;font-weight:700">${escapeHtml(getInitials(s.title))}</div>`}</div>
+          <div style="flex:1">
+            <div style="display:flex;justify-content:space-between;align-items:start">
+              <div>
+                <div class="small">${escapeHtml(s.genre)} · ${escapeHtml(s.duration)} min · ${escapeHtml(s.language)}</div>
+                <p style="margin:8px 0">${escapeHtml(s.description||'')}</p>
+                <div class="small">Orario: <strong>${formatDate(s.time)}</strong></div>
+                <div class="small">Sala: <strong>${escapeHtml(s.hall)}</strong></div>
+              </div>
+              <div style="text-align:right">
+                <div class="kpi"><div class="num" style="font-size:22px">€ ${Number(s.price).toFixed(2)}</div></div>
+                <div style="margin-top:10px"><button class="btn btn-primary" id="quickBuy">Compra</button></div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      openModal(html);
+      // attach quick buy
+      const qb = document.getElementById('quickBuy');
+      if(qb) qb.addEventListener('click', ()=>{ buyTicket(id); closeModal(); });
+    }
+
+    // Add/edit form
+    function openEdit(id){
+      const s = shows.find(x=>x.id===id);
+      const title = s ? 'Modifica Proiezione' : 'Aggiungi Proiezione';
+      const values = s || {title:'',duration:'',genre:'',hall:'',language:'',time:'',price:'',description:'',poster:''};
+      const timeVal = values.time ? new Date(values.time).toISOString().slice(0,16) : '';
+      const html = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0">${title}</h3><button class="btn btn-close">Chiudi</button></div>
+        <form id="showForm" class="grid-form" data-id="${s?escapeHtml(s.id):''}">
+          <input name="title" placeholder="Titolo" required value="${escapeHtml(values.title)}" />
+          <input name="duration" type="number" placeholder="Durata (min)" required value="${escapeHtml(values.duration)}" />
+          <input name="genre" placeholder="Genere" required value="${escapeHtml(values.genre)}" />
+          <input name="hall" placeholder="Sala" required value="${escapeHtml(values.hall)}" />
+          <input name="language" placeholder="Lingua" value="${escapeHtml(values.language)}" />
+          <input name="time" type="datetime-local" required value="${timeVal}" />
+          <input name="price" type="number" placeholder="Prezzo" step="0.01" required value="${escapeHtml(values.price)}" />
+          <input name="poster" placeholder="URL Locandina" value="${escapeHtml(values.poster)}" />
+          <textarea name="description" placeholder="Descrizione">${escapeHtml(values.description)}</textarea>
+          <div class="actions" style="grid-column:1 / -1"><button class="btn btn-primary" type="submit">Salva</button><button type="button" class="btn btn-close">Annulla</button></div>
+        </form>`;
+      openModal(html);
+      const form = document.getElementById('showForm');
+      form.addEventListener('submit', (ev)=>{
+        ev.preventDefault();
+        const data = Object.fromEntries(new FormData(form).entries());
+        const payload = { id: data.id || (s? s.id : id()), title: data.title, duration: Number(data.duration), genre: data.genre, hall: data.hall, language: data.language, description: data.description, time: new Date(data.time).toISOString(), price: Number(data.price), poster: data.poster || '' };
+        if(s){
+          Object.assign(s, payload);
+        } else {
+          payload.id = id();
+          shows.push(payload);
+        }
+        saveAll(); renderAll(els.search.value); closeModal(); showToast('Proiezione salvata ✔️');
+      });
+    }
+
+    // delete show
+    function deleteShow(id){
+      if(!confirm('Eliminare questa proiezione?')) return;
+      shows = shows.filter(s=>s.id!==id);
+      // also remove related tickets
+      tickets = tickets.filter(t=>t.showId!==id);
+      saveAll(); renderAll(els.search.value); showToast('Proiezione eliminata');
+    }
+
+    // buy ticket flow
+    function buyTicket(showId){
+      const s = shows.find(x=>x.id===showId);
+      if(!s){ showToast('Proiezione non trovata'); return; }
+      const seat = prompt('Scegli un posto (es. A5)') || '—';
+      const code = 'CST-' + id().toUpperCase();
+      const ticket = { code, showId, title: s.title, seat, price: s.price, createdAt: new Date().toISOString() };
+      tickets.push(ticket); saveAll(); renderAll(els.search.value);
+      showToast(`Biglietto acquistato — ${code}`);
+      // visual receipt in modal
+      const receipt = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0">Biglietto</h3><button class="btn btn-close">Chiudi</button></div>
+        <div style="display:flex;gap:12px;align-items:center"><div style="flex:1">
+        <div><strong>${escapeHtml(s.title)}</strong></div>
+        <div class="small">Orario: ${formatDate(s.time)}</div>
+        <div class="small">Sala: ${escapeHtml(s.hall)} · Posto: ${escapeHtml(seat)}</div>
+        <div style="margin-top:8px">Codice: <strong>${code}</strong></div>
+        </div>
+        <div style="text-align:right"><div style="font-weight:800;font-size:20px">€ ${Number(s.price).toFixed(2)}</div></div></div>`;
+      openModal(receipt);
+    }
+
+    // refund
+    function refundTicket(code){
+      if(!confirm('Confermi rimborso?')) return;
+      tickets = tickets.filter(t=>t.code!==code);
+      saveAll(); renderAll(els.search.value); showToast('Biglietto rimborsato');
+    }
+
+    // events
+    document.querySelector('#showsTable').addEventListener('click', (e)=>{
+      const btn = e.target.closest('button'); if(!btn) return;
+      const act = btn.getAttribute('data-act'); const id = btn.getAttribute('data-id');
+      if(act==='buy') buyTicket(id);
+      if(act==='edit') openEdit(id);
+      if(act==='del') deleteShow(id);
+    });
+    document.querySelector('#ticketsTable').addEventListener('click', (e)=>{
+      const btn = e.target.closest('button'); if(!btn) return;
+      const act = btn.getAttribute('data-act'); const code = btn.getAttribute('data-id');
+      if(act==='refund') refundTicket(code);
+    });
+    els.btnAdd.addEventListener('click', ()=>openEdit());
+    els.btnClear.addEventListener('click', ()=>{ els.search.value=''; renderAll(); });
+    els.search.addEventListener('input', ()=>renderAll(els.search.value));
+    // close modal on overlay click
+    els.modal.addEventListener('click', (e)=>{ if(e.target===els.modal) closeModal(); });
+    // global close on Escape
+    addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeModal(); });
+
+    // init
+    seed(); load();
+
+    // expose for debug
+    window.CinemaStar = { shows, tickets, saveAll };
+
+    // helper to open edit bound to ids from sidebar
+    window.openEdit = openEdit;
+
+  })();
+  </script>
+</body>
+</html>
